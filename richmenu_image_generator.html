@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rich Menu 圖片產生器 v6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+TC:wght@400;700&family=ZCOOL+QingKe+HuangYou&family=ZCOOL+XiaoWei&family=Zhi+Mang+Xing&family=Long+Cang&family=Liu+Jian+Mao+Cao&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans TC',system-ui,sans-serif;background:#0d1117;color:#e2e8f0;min-height:100vh;padding:28px 20px 60px;}
+h1{font-size:22px;font-weight:700;color:#5eead4;margin-bottom:4px;}
+.subtitle{font-size:13px;color:#64748b;margin-bottom:28px;}
+.step{background:#161b27;border:1px solid #2a3347;border-radius:12px;padding:20px 24px;margin-bottom:20px;}
+.step-title{font-size:13px;font-weight:700;color:#94a3b8;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.step-title .badge{background:#0d9488;color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;}
+.page-tabs{display:flex;gap:8px;margin-bottom:16px;}
+.page-tab{padding:7px 18px;border:1.5px solid #2a3347;border-radius:8px;background:#1e2536;color:#94a3b8;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;}
+.page-tab.active.a{border-color:#14b8a6;color:#14b8a6;background:rgba(13,148,136,.1);}
+.page-tab.active.b{border-color:#38bdf8;color:#38bdf8;background:rgba(56,189,248,.1);}
+.page-tab.active.c{border-color:#c084fc;color:#c084fc;background:rgba(192,132,252,.1);}
+.page-editor{display:none;}.page-editor.active{display:block;}
+.cell-list{display:flex;flex-direction:column;gap:8px;}
+.cell-row{display:flex;align-items:center;gap:10px;background:#1e2536;border:1.5px solid #2a3347;border-radius:10px;padding:10px 14px;transition:border-color .15s;}
+.cell-row:hover{border-color:#3a4560;}
+.cell-num{font-size:11px;font-weight:700;color:#64748b;min-width:24px;text-align:center;}
+.emoji-input{width:60px;background:#0d1117;border:1px solid #2a3347;color:#e2e8f0;border-radius:8px;padding:7px 10px;font-size:22px;text-align:center;outline:none;transition:border-color .15s;font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif;}
+.emoji-input:focus{border-color:#14b8a6;}
+.label-input{flex:1;background:#0d1117;border:1px solid #2a3347;color:#e2e8f0;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;font-family:'Noto Sans TC',sans-serif;outline:none;transition:border-color .15s;}
+.label-input:focus{border-color:#14b8a6;}
+.msg-input{flex:1.2;background:#0d1117;border:1px solid #2a3347;color:#94a3b8;border-radius:8px;padding:8px 12px;font-size:12px;font-family:'Noto Sans TC',sans-serif;outline:none;transition:border-color .15s;}
+.msg-input:focus{border-color:#14b8a6;}
+.nav-wrap{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;}
+.nav-wrap input{accent-color:#14b8a6;width:14px;height:14px;cursor:pointer;}
+.nav-wrap span{font-size:11px;color:#64748b;}
+.col-headers{display:flex;align-items:center;gap:10px;padding:0 14px;margin-bottom:4px;}
+.col-h{font-size:10px;color:#64748b;font-weight:600;letter-spacing:.05em;text-transform:uppercase;}
+.gas-output{background:#0d1117;border:1px solid #2a3347;border-radius:10px;padding:14px 16px;font-family:monospace;font-size:11px;color:#5eead4;white-space:pre;overflow-x:auto;max-height:260px;overflow-y:auto;margin-top:12px;line-height:1.7;}
+.canvases{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:700px){.canvases{grid-template-columns:1fr;}}
+.menu-block{display:flex;flex-direction:column;gap:8px;}
+.menu-label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.menu-label.a{color:#14b8a6;}.menu-label.b{color:#38bdf8;}.menu-label.c{color:#c084fc;}
+canvas{width:100%;height:auto;border-radius:10px;border:1px solid #2a3347;display:block;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;}
+.btn-teal{background:#0d9488;color:#fff;}.btn-teal:hover{background:#0f766e;}
+.btn-sky{background:#0284c7;color:#fff;}.btn-sky:hover{background:#0369a1;}
+.btn-purple{background:#7c3aed;color:#fff;}.btn-purple:hover{background:#6d28d9;}
+.btn-ghost{background:transparent;border:1.5px solid #2a3347;color:#94a3b8;}.btn-ghost:hover{border-color:#14b8a6;color:#5eead4;}
+.btn-all{background:linear-gradient(90deg,#0d9488,#0284c7,#7c3aed);color:#fff;}.btn-all:hover{opacity:.85;}
+.btn-amber{background:#b45309;color:#fff;}.btn-amber:hover{background:#92400e;}
+.btn-rose{background:#be185d;color:#fff;}.btn-rose:hover{background:#9d174d;}
+.btn-green{background:#15803d;color:#fff;}.btn-green:hover{background:#166534;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.controls{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:14px;}
+label{font-size:11px;color:#94a3b8;display:block;margin-bottom:5px;}
+select,input[type="color"]{width:100%;background:#1e2536;border:1px solid #2a3347;color:#e2e8f0;border-radius:6px;font-size:12px;font-family:inherit;}
+select{padding:7px 10px;}input[type="color"]{height:36px;cursor:pointer;padding:2px 4px;}
+.light-toggle{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.light-toggle span{font-size:13px;color:#94a3b8;}
+.toggle-wrap{position:relative;width:44px;height:24px;flex-shrink:0;}
+.toggle-wrap input{opacity:0;width:0;height:0;}
+.toggle-track{position:absolute;inset:0;background:#1e2536;border:1px solid #2a3347;border-radius:12px;cursor:pointer;transition:.2s;}
+.toggle-track::before{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:#94a3b8;border-radius:50%;transition:.2s;}
+input:checked+.toggle-track{background:#0d9488;border-color:#0d9488;}
+input:checked+.toggle-track::before{transform:translateX(20px);background:#fff;}
+.info{background:rgba(20,184,166,.08);border:1px solid rgba(20,184,166,.25);border-radius:8px;padding:12px 16px;font-size:12px;color:#94a3b8;line-height:1.85;}
+code{background:#0d1117;border:1px solid #2a3347;border-radius:4px;padding:1px 7px;font-size:11px;color:#5eead4;font-family:monospace;}
+#loadingBadge{display:none;font-size:12px;color:#14b8a6;margin-left:6px;}
+.hint{font-size:11px;color:#64748b;margin-top:8px;}
+/* Preset system */
+.preset-label{font-size:11px;color:#94a3b8;font-weight:600;margin-bottom:8px;}
+.preset-grid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.preset-btn{display:flex;align-items:center;gap:8px;padding:8px 14px;border:1.5px solid #2a3347;border-radius:10px;background:#1e2536;color:#e2e8f0;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap;}
+.preset-btn:hover{border-color:#5eead4;background:#1e2a3a;}
+.preset-btn.active{border-color:#14b8a6;box-shadow:0 0 0 2px rgba(20,184,166,.3);}
+.preset-dots{display:flex;gap:4px;}
+.preset-dot{width:12px;height:12px;border-radius:50%;}
+.color-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:10px;}
+.color-item{display:flex;flex-direction:column;gap:5px;}
+.color-item label{font-size:10px;color:#64748b;}
+.divider{border:none;border-top:1px solid #2a3347;margin:18px 0;}
+/* Save/load section */
+.save-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+#configFileInput{display:none;}
+.toast{position:fixed;bottom:30px;right:30px;background:#0d9488;color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;font-weight:700;opacity:0;transform:translateY(20px);transition:all .3s;pointer-events:none;z-index:999;}
+.toast.show{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<h1>🎨 Rich Menu 圖片產生器 v6</h1>
+<p class="subtitle">學生選單 3 頁版 ── 自訂按鈕 · 9 字型 · 10 配色 · 背景/格子/文字效果 · 儲存設定</p>
+
+<div class="toast" id="toast"></div>
+
+<!-- ① 自訂按鈕 -->
+<div class="step">
+  <div class="step-title"><span class="badge">①</span>自訂按鈕內容</div>
+  <div class="page-tabs">
+    <button class="page-tab active a" onclick="showPage('A',this)">📋 頁A 首頁</button>
+    <button class="page-tab b"        onclick="showPage('B',this)">✨ 頁B 更多</button>
+    <button class="page-tab c"        onclick="showPage('C',this)">⚙️ 頁C 其他</button>
+  </div>
+  <div class="col-headers">
+    <div class="col-h" style="min-width:24px"></div>
+    <div class="col-h" style="width:60px">Emoji</div>
+    <div class="col-h" style="flex:1">顯示文字</div>
+    <div class="col-h" style="flex:1.2">傳送訊息（留空=同左）</div>
+    <div class="col-h" style="min-width:56px">導航格</div>
+  </div>
+  <div id="editA" class="page-editor active"><div class="cell-list" id="cellsA"></div></div>
+  <div id="editB" class="page-editor"><div class="cell-list" id="cellsB"></div></div>
+  <div id="editC" class="page-editor"><div class="cell-list" id="cellsC"></div></div>
+  <div class="btn-row" style="margin-top:14px">
+    <button class="btn btn-amber" onclick="showGasCode()">📄 產生 GAS 代碼</button>
+    <button class="btn btn-ghost" onclick="resetDefaults()">↺ 還原預設</button>
+  </div>
+  <div id="gasBox" style="display:none">
+    <div class="gas-output" id="gasOutput"></div>
+    <div class="hint">👆 複製代碼，貼到 richmenus_addon.gs 取代 _actionsA/B/C() 函式</div>
+  </div>
+</div>
+
+<!-- ② 預覽與下載 -->
+<div class="step">
+  <div class="step-title"><span class="badge">②</span>預覽與下載 <span id="loadingBadge">⏳ 渲染中…</span></div>
+  <div class="light-toggle">
+    <label class="toggle-wrap"><input type="checkbox" id="lightMode" onchange="redrawAll()"><span class="toggle-track"></span></label>
+    <span>🌞 亮色背景</span>
+  </div>
+  <div class="canvases">
+    <div class="menu-block">
+      <div class="menu-label a">📋 頁A ── 首頁</div>
+      <canvas id="canvasA" width="2500" height="1686"></canvas>
+      <div class="btn-row"><button class="btn btn-teal" onclick="dl('A')">⬇ 下載頁A</button></div>
+    </div>
+    <div class="menu-block">
+      <div class="menu-label b">✨ 頁B ── 更多</div>
+      <canvas id="canvasB" width="2500" height="1686"></canvas>
+      <div class="btn-row"><button class="btn btn-sky" onclick="dl('B')">⬇ 下載頁B</button></div>
+    </div>
+    <div class="menu-block">
+      <div class="menu-label c">⚙️ 頁C ── 其他</div>
+      <canvas id="canvasC" width="2500" height="1686"></canvas>
+      <div class="btn-row"><button class="btn btn-purple" onclick="dl('C')">⬇ 下載頁C</button></div>
+    </div>
+  </div>
+  <div class="btn-row" style="margin-top:18px">
+    <button class="btn btn-all" onclick="dlAll()">⬇ 一次下載全部 3 張</button>
+  </div>
+</div>
+
+<!-- ③ 視覺設定 -->
+<div class="step">
+  <div class="step-title"><span class="badge">③</span>視覺設定</div>
+
+  <!-- 字型 -->
+  <div style="margin-bottom:18px">
+    <div class="preset-label">🔤 標籤字型</div>
+    <div class="preset-grid" id="fontPresets">
+      <button class="preset-btn" onclick="setFont('system-ui,sans-serif',this)">🖥 系統預設</button>
+      <button class="preset-btn active" onclick="setFont(&quot;'Noto Sans TC',sans-serif&quot;,this)">Noto Sans　黑體</button>
+      <button class="preset-btn" onclick="setFont(&quot;'Noto Serif TC',serif&quot;,this)">Noto Serif　明朝</button>
+      <button class="preset-btn" onclick="setFont(&quot;'Ma Shan Zheng',cursive&quot;,this)">馬善政體　行書</button>
+      <button class="preset-btn" onclick="setFont(&quot;'ZCOOL QingKe HuangYou',cursive&quot;,this)">輕客黃油體</button>
+      <button class="preset-btn" onclick="setFont(&quot;'ZCOOL XiaoWei',serif&quot;,this)">小薇體　清秀</button>
+      <button class="preset-btn" onclick="setFont(&quot;'Zhi Mang Xing',cursive&quot;,this)">智芒星　毛筆</button>
+      <button class="preset-btn" onclick="setFont(&quot;'Long Cang',cursive&quot;,this)">龍藏　草書</button>
+      <button class="preset-btn" onclick="setFont(&quot;'Liu Jian Mao Cao',cursive&quot;,this)">劉建毛草　飛白</button>
+    </div>
+    <input type="hidden" id="fontFamily" value="'Noto Sans TC',sans-serif">
+  </div>
+  <hr class="divider">
+
+  <!-- 配色 -->
+  <div style="margin-bottom:18px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div class="preset-label" style="margin-bottom:0">🎨 配色方案</div>
+      <button class="btn btn-ghost" style="padding:5px 12px;font-size:11px" onclick="randomColors()">🎲 隨機配色</button>
+    </div>
+    <div class="preset-grid" id="colorPresets">
+      <button class="preset-btn active" onclick="setColors('#0d9488','#0284c7','#7c3aed',this)"><div class="preset-dots"><div class="preset-dot" style="background:#0d9488"></div><div class="preset-dot" style="background:#0284c7"></div><div class="preset-dot" style="background:#7c3aed"></div></div>海洋漸層</button>
+      <button class="preset-btn" onclick="setColors('#06b6d4','#3b82f6','#6366f1',this)"><div class="preset-dots"><div class="preset-dot" style="background:#06b6d4"></div><div class="preset-dot" style="background:#3b82f6"></div><div class="preset-dot" style="background:#6366f1"></div></div>天藍星空</button>
+      <button class="preset-btn" onclick="setColors('#f43f5e','#ec4899','#a855f7',this)"><div class="preset-dots"><div class="preset-dot" style="background:#f43f5e"></div><div class="preset-dot" style="background:#ec4899"></div><div class="preset-dot" style="background:#a855f7"></div></div>🌸 玫瑰少女</button>
+      <button class="preset-btn" onclick="setColors('#f97316','#ef4444','#ec4899',this)"><div class="preset-dots"><div class="preset-dot" style="background:#f97316"></div><div class="preset-dot" style="background:#ef4444"></div><div class="preset-dot" style="background:#ec4899"></div></div>🌅 落日餘暉</button>
+      <button class="preset-btn" onclick="setColors('#16a34a','#0d9488','#0891b2',this)"><div class="preset-dots"><div class="preset-dot" style="background:#16a34a"></div><div class="preset-dot" style="background:#0d9488"></div><div class="preset-dot" style="background:#0891b2"></div></div>🌿 翠綠森林</button>
+      <button class="preset-btn" onclick="setColors('#eab308','#f97316','#ef4444',this)"><div class="preset-dots"><div class="preset-dot" style="background:#eab308"></div><div class="preset-dot" style="background:#f97316"></div><div class="preset-dot" style="background:#ef4444"></div></div>⭐ 陽光活力</button>
+      <button class="preset-btn" onclick="setColors('#8b5cf6','#6366f1','#3b82f6',this)"><div class="preset-dots"><div class="preset-dot" style="background:#8b5cf6"></div><div class="preset-dot" style="background:#6366f1"></div><div class="preset-dot" style="background:#3b82f6"></div></div>🌌 銀河紫調</button>
+      <button class="preset-btn" onclick="setColors('#0ea5e9','#14b8a6','#22c55e',this)"><div class="preset-dots"><div class="preset-dot" style="background:#0ea5e9"></div><div class="preset-dot" style="background:#14b8a6"></div><div class="preset-dot" style="background:#22c55e"></div></div>🍃 清新自然</button>
+      <button class="preset-btn" onclick="setColors('#f59e0b','#10b981','#3b82f6',this)"><div class="preset-dots"><div class="preset-dot" style="background:#f59e0b"></div><div class="preset-dot" style="background:#10b981"></div><div class="preset-dot" style="background:#3b82f6"></div></div>🍭 三色糖果</button>
+      <button class="preset-btn" onclick="setColors('#e879f9','#f472b6','#fb7185',this)"><div class="preset-dots"><div class="preset-dot" style="background:#e879f9"></div><div class="preset-dot" style="background:#f472b6"></div><div class="preset-dot" style="background:#fb7185"></div></div>🌺 霓虹花火</button>
+      <button class="preset-btn" onclick="setColors('#34d399','#60a5fa','#f472b6',this)"><div class="preset-dots"><div class="preset-dot" style="background:#34d399"></div><div class="preset-dot" style="background:#60a5fa"></div><div class="preset-dot" style="background:#f472b6"></div></div>🏖 夏日海灘</button>
+      <button class="preset-btn" onclick="setColors('#475569','#334155','#1e293b',this)"><div class="preset-dots"><div class="preset-dot" style="background:#475569"></div><div class="preset-dot" style="background:#334155"></div><div class="preset-dot" style="background:#1e293b"></div></div>🌙 深夜極簡</button>
+    </div>
+    <div class="color-row">
+      <div class="color-item"><label>頁A 自訂色</label><input type="color" id="colorA" value="#0d9488" onchange="onCustomColor()"></div>
+      <div class="color-item"><label>頁B 自訂色</label><input type="color" id="colorB" value="#0284c7" onchange="onCustomColor()"></div>
+      <div class="color-item"><label>頁C 自訂色</label><input type="color" id="colorC" value="#7c3aed" onchange="onCustomColor()"></div>
+    </div>
+  </div>
+  <hr class="divider">
+
+  <!-- 背景風格 -->
+  <div style="margin-bottom:18px">
+    <div class="preset-label">🖼 背景風格</div>
+    <div class="preset-grid" id="bgPresets">
+      <button class="preset-btn active" onclick="setOpt('bgStyle','solid',this)">◼ 純色</button>
+      <button class="preset-btn" onclick="setOpt('bgStyle','sink',this)">🌊 漸沉</button>
+      <button class="preset-btn" onclick="setOpt('bgStyle','gradient-v',this)">▨ 垂直漸層</button>
+      <button class="preset-btn" onclick="setOpt('bgStyle','gradient-r',this)">◎ 放射漸層</button>
+      <button class="preset-btn" onclick="setOpt('bgStyle','mesh',this)">⣿ 網點紋理</button>
+    </div>
+  </div>
+  <hr class="divider">
+
+  <!-- 格子風格 -->
+  <div style="margin-bottom:18px">
+    <div class="preset-label">◱ 格子風格</div>
+    <div class="preset-grid" id="cellPresets">
+      <button class="preset-btn active" onclick="setOpt('cellStyle','flat',this)">⬛ 標準</button>
+      <button class="preset-btn" onclick="setOpt('cellStyle','glass',this)">🪟 毛玻璃</button>
+      <button class="preset-btn" onclick="setOpt('cellStyle','gradient',this)">◫ 格內漸層</button>
+      <button class="preset-btn" onclick="setOpt('cellStyle','outline',this)">▭ 透明邊框</button>
+    </div>
+  </div>
+  <hr class="divider">
+
+  <!-- 文字效果 -->
+  <div style="margin-bottom:18px">
+    <div class="preset-label">✍ 文字效果</div>
+    <div class="preset-grid" id="textPresets">
+      <button class="preset-btn active" onclick="setOpt('textEffect','default',this)">🔲 描邊（預設）</button>
+      <button class="preset-btn" onclick="setOpt('textEffect','neon',this)">💡 霓虹光暈</button>
+      <button class="preset-btn" onclick="setOpt('textEffect','emboss',this)">🔳 浮雕</button>
+      <button class="preset-btn" onclick="setOpt('textEffect','plain',this)">🔤 純色無框</button>
+    </div>
+  </div>
+  <hr class="divider">
+
+  <!-- 其他 -->
+  <div class="controls">
+    <div>
+      <label>格線濃度</label>
+      <select id="gridOpacity" onchange="redrawAll()">
+        <option value="0.08">極淡</option>
+        <option value="0.18" selected>標準</option>
+        <option value="0.35">明顯</option>
+        <option value="0">隱藏</option>
+      </select>
+    </div>
+    <div>
+      <label>Emoji 大小</label>
+      <select id="emojiSize" onchange="redrawAll()">
+        <option value="180">標準</option>
+        <option value="240" selected>大</option>
+        <option value="300">超大</option>
+        <option value="360">極大</option>
+      </select>
+    </div>
+    <div>
+      <label>文字大小</label>
+      <select id="textSize" onchange="redrawAll()">
+        <option value="0.8">小</option>
+        <option value="1" selected>標準</option>
+        <option value="1.2">大</option>
+        <option value="1.5">超大</option>
+      </select>
+    </div>
+    <div>
+      <label>JPEG 壓縮品質 <span style="color:#5eead4">(越低越小)</span></label>
+      <select id="jpegQuality">
+        <option value="0.75">75% ── 約 200–400 KB ✅</option>
+        <option value="0.85" selected>85% ── 約 400–700 KB ✅</option>
+        <option value="0.92">92% ── 約 700–900 KB ✅</option>
+        <option value="0.60">60% ── 約 150–250 KB（較糊）</option>
+      </select>
+    </div>
+  </div>
+  <div class="hint" style="margin-top:0">⚠️ LINE 限制 rich menu 圖片 &lt; 1 MB，請下載 <strong>.jpg</strong> 而非 PNG</div>
+</div>
+
+<!-- ④ 儲存 / 讀取設定 -->
+<div class="step">
+  <div class="step-title"><span class="badge">④</span>儲存 / 讀取設定</div>
+  <div class="save-row">
+    <button class="btn btn-green" onclick="saveConfig()">💾 下載設定檔 (.json)</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('configFileInput').click()">📂 載入設定檔</button>
+    <input type="file" id="configFileInput" accept=".json" onchange="loadConfig(event)">
+    <button class="btn btn-ghost" onclick="copyConfigClipboard()">📋 複製設定到剪貼簿</button>
+  </div>
+  <div class="hint" style="margin-top:10px">設定包含：所有格子內容、顏色、字型、背景/格子/文字風格</div>
+</div>
+
+<!-- ⑤ 上傳步驟 -->
+<div class="step">
+  <div class="step-title"><span class="badge">⑤</span>上傳到 LINE 步驟</div>
+  <div class="info">
+    1. 下載 3 張圖片（頁A / 頁B / 頁C）<br>
+    2. 上傳到 Google Drive → 右鍵取得連結 → 設為「知道連結的人可檢視」<br>
+    3. 複製 ID：<code>drive.google.com/file/d/<strong>【ID】</strong>/view</code><br>
+    4. 填入 <code>rm_uploadImages()</code> 的 A / B / C fileId 後執行<br>
+    5. 執行 <code>rm_setDefault()</code>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════ 資料 ═══════════════════════
+const DEFAULT_CELLS = {
+  A:[
+    {emoji:'📋',label:'今日任務', msg:'查看今日任務',isNav:false},
+    {emoji:'🗓', label:'行事曆',  msg:'行事曆',      isNav:false},
+    {emoji:'📓',label:'聯絡簿',  msg:'今日聯絡簿',  isNav:false},
+    {emoji:'📢',label:'公告',    msg:'公告',        isNav:false},
+    {emoji:'📚',label:'課表',    msg:'課表',        isNav:false},
+    {emoji:'➕',label:'更多▼',  msg:'',            isNav:true },
+  ],
+  B:[
+    {emoji:'🔍',label:'查點數',  msg:'查點數',      isNav:false},
+    {emoji:'📅',label:'後續排班',msg:'查看後續排班', isNav:false},
+    {emoji:'📂',label:'講義',    msg:'講義列表',    isNav:false},
+    {emoji:'💬',label:'匿名留言',msg:'匿名留言',    isNav:false},
+    {emoji:'⬆', label:'返回首頁▲',msg:'',          isNav:true },
+    {emoji:'➡',label:'下一頁▼', msg:'',            isNav:true },
+  ],
+  C:[
+    {emoji:'📋',label:'功能表',   msg:'功能表',      isNav:false},
+    {emoji:'📖',label:'說明指令', msg:'說明',        isNav:false},
+    {emoji:'🗓', label:'本週行事曆',msg:'本週行事曆',isNav:false},
+    {emoji:'🪪',label:'我的ID',   msg:'我的id',      isNav:false},
+    {emoji:'⬅',label:'上一頁▲',  msg:'',            isNav:true },
+    {emoji:'🏠',label:'返回首頁▲',msg:'',            isNav:true },
+  ],
+};
+
+// 狀態
+const STATE = {
+  bgStyle:'solid', cellStyle:'flat', textEffect:'default',
+  font:"'Noto Sans TC',sans-serif",
+};
+
+// ═══════════════════════ 編輯器 ═══════════════════════
+function buildEditors() {
+  ['A','B','C'].forEach(page=>{
+    const list=document.getElementById('cells'+page);
+    list.innerHTML='';
+    DEFAULT_CELLS[page].forEach((cell,i)=>{
+      const row=document.createElement('div');
+      row.className='cell-row';
+      row.innerHTML=`
+        <span class="cell-num">${i+1}</span>
+        <input class="emoji-input" type="text" value="${cell.emoji}" maxlength="4" oninput="onCellChange()">
+        <input class="label-input" type="text" value="${cell.label}" maxlength="12" placeholder="顯示文字" oninput="onCellChange()">
+        <input class="msg-input"   type="text" value="${cell.msg}"   maxlength="40" placeholder="（同顯示文字）" oninput="onCellChange()">
+        <label class="nav-wrap"><input type="checkbox" class="nav-check" ${cell.isNav?'checked':''} onchange="onCellChange()"><span>導航</span></label>`;
+      list.appendChild(row);
+    });
+  });
+}
+
+function getCells(){
+  const r={};
+  ['A','B','C'].forEach(page=>{
+    r[page]=Array.from(document.querySelectorAll(`#cells${page} .cell-row`)).map(row=>({
+      emoji:row.querySelector('.emoji-input').value||'?',
+      label:row.querySelector('.label-input').value||'',
+      msg:  row.querySelector('.msg-input').value,
+      isNav:row.querySelector('.nav-check').checked,
+    }));
+  });
+  return r;
+}
+
+function onCellChange(){document.getElementById('gasBox').style.display='none';redrawAll();}
+
+function showPage(page,btn){
+  document.querySelectorAll('.page-editor').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.page-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('edit'+page).classList.add('active');
+  btn.classList.add('active');
+}
+
+function resetDefaults(){buildEditors();redrawAll();}
+
+// ═══════════════════════ 視覺選項 ═══════════════════════
+function setFont(val,btn){
+  STATE.font=val;
+  document.getElementById('fontFamily').value=val;
+  document.querySelectorAll('#fontPresets .preset-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  redrawAll();
+}
+
+function setColors(a,b,c,btn){
+  document.getElementById('colorA').value=a;
+  document.getElementById('colorB').value=b;
+  document.getElementById('colorC').value=c;
+  document.querySelectorAll('#colorPresets .preset-btn').forEach(b2=>b2.classList.remove('active'));
+  btn.classList.add('active');
+  redrawAll();
+}
+
+function onCustomColor(){
+  document.querySelectorAll('#colorPresets .preset-btn').forEach(b=>b.classList.remove('active'));
+  redrawAll();
+}
+
+function setOpt(key,val,btn){
+  STATE[key]=val;
+  const groupId={bgStyle:'bgPresets',cellStyle:'cellPresets',textEffect:'textPresets'}[key];
+  document.querySelectorAll(`#${groupId} .preset-btn`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  redrawAll();
+}
+
+function randomColors(){
+  const palette=[
+    '#ef4444','#f97316','#eab308','#22c55e','#10b981','#14b8a6',
+    '#06b6d4','#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899',
+    '#f43f5e','#0ea5e9','#0891b2','#0d9488','#16a34a','#65a30d',
+  ];
+  const pick=()=>palette[Math.floor(Math.random()*palette.length)];
+  let a=pick(),b=pick(),c=pick();
+  while(b===a)b=pick();
+  while(c===a||c===b)c=pick();
+  document.getElementById('colorA').value=a;
+  document.getElementById('colorB').value=b;
+  document.getElementById('colorC').value=c;
+  document.querySelectorAll('#colorPresets .preset-btn').forEach(b2=>b2.classList.remove('active'));
+  redrawAll();
+  showToast('🎲 已隨機配色！');
+}
+
+// ═══════════════════════ GAS 代碼 ═══════════════════════
+function showGasCode(){
+  const cells=getCells();
+  function actionLine(cell,pageKey){
+    if(cell.isNav){
+      let target='rm_switch=A';
+      if(pageKey==='A')target='rm_switch=B';
+      if(pageKey==='B'&&cell.label.includes('首頁'))target='rm_switch=A';
+      if(pageKey==='B'&&!cell.label.includes('首頁'))target='rm_switch=C';
+      if(pageKey==='C'&&cell.label.includes('首頁'))target='rm_switch=A';
+      if(pageKey==='C'&&cell.label.includes('上一'))target='rm_switch=B';
+      const disp=cell.label.replace(/[▼▲]/g,'').trim();
+      return `    { type: 'postback', label: '${cell.label}', data: '${target}', displayText: '${disp}' },`;
+    }else{
+      const msg=cell.msg.trim()||cell.label;
+      return `    { type: 'message', label: '${cell.label}', text: '${msg}' },`;
+    }
+  }
+  let code='';
+  ['A','B','C'].forEach(page=>{
+    code+=`  _actions${page}() {\n    return [\n`;
+    cells[page].forEach(cell=>{code+=actionLine(cell,page)+'\n';});
+    code+=`    ];\n  },\n\n`;
+  });
+  document.getElementById('gasOutput').textContent=code;
+  document.getElementById('gasBox').style.display='block';
+}
+
+// ═══════════════════════ 儲存/讀取 ═══════════════════════
+function getFullConfig(){
+  return {
+    version:6,
+    cells:getCells(),
+    colors:{A:document.getElementById('colorA').value,B:document.getElementById('colorB').value,C:document.getElementById('colorC').value},
+    font:STATE.font,
+    bgStyle:STATE.bgStyle,
+    cellStyle:STATE.cellStyle,
+    textEffect:STATE.textEffect,
+    gridOpacity:document.getElementById('gridOpacity').value,
+    emojiSize:document.getElementById('emojiSize').value,
+    textSize:document.getElementById('textSize').value,
+    lightMode:document.getElementById('lightMode').checked,
+  };
+}
+
+function applyConfig(cfg){
+  // cells
+  ['A','B','C'].forEach(page=>{
+    if(!cfg.cells||!cfg.cells[page])return;
+    const rows=document.querySelectorAll(`#cells${page} .cell-row`);
+    cfg.cells[page].forEach((cell,i)=>{
+      if(!rows[i])return;
+      rows[i].querySelector('.emoji-input').value=cell.emoji||'?';
+      rows[i].querySelector('.label-input').value=cell.label||'';
+      rows[i].querySelector('.msg-input').value=cell.msg||'';
+      rows[i].querySelector('.nav-check').checked=!!cell.isNav;
+    });
+  });
+  if(cfg.colors){
+    if(cfg.colors.A)document.getElementById('colorA').value=cfg.colors.A;
+    if(cfg.colors.B)document.getElementById('colorB').value=cfg.colors.B;
+    if(cfg.colors.C)document.getElementById('colorC').value=cfg.colors.C;
+    document.querySelectorAll('#colorPresets .preset-btn').forEach(b=>b.classList.remove('active'));
+  }
+  if(cfg.font){
+    STATE.font=cfg.font;
+    document.getElementById('fontFamily').value=cfg.font;
+    document.querySelectorAll('#fontPresets .preset-btn').forEach(b=>b.classList.remove('active'));
+  }
+  ['bgStyle','cellStyle','textEffect'].forEach(key=>{
+    if(cfg[key]){
+      STATE[key]=cfg[key];
+      const groupId={bgStyle:'bgPresets',cellStyle:'cellPresets',textEffect:'textPresets'}[key];
+      document.querySelectorAll(`#${groupId} .preset-btn`).forEach(b=>{
+        b.classList.remove('active');
+        const onclick=b.getAttribute('onclick')||'';
+        if(onclick.includes(`'${cfg[key]}'`))b.classList.add('active');
+      });
+    }
+  });
+  if(cfg.gridOpacity)document.getElementById('gridOpacity').value=cfg.gridOpacity;
+  if(cfg.emojiSize)document.getElementById('emojiSize').value=cfg.emojiSize;
+  if(cfg.textSize)document.getElementById('textSize').value=cfg.textSize;
+  if(cfg.lightMode!==undefined)document.getElementById('lightMode').checked=cfg.lightMode;
+  redrawAll();
+}
+
+function saveConfig(){
+  const cfg=getFullConfig();
+  const blob=new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='richmenu_config.json';
+  a.click();
+  showToast('💾 設定已下載！');
+}
+
+function loadConfig(evt){
+  const file=evt.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const cfg=JSON.parse(e.target.result);
+      applyConfig(cfg);
+      showToast('✅ 設定載入成功！');
+    }catch(err){showToast('❌ 設定檔格式錯誤');}
+  };
+  reader.readAsText(file);
+  evt.target.value='';
+}
+
+async function copyConfigClipboard(){
+  try{
+    await navigator.clipboard.writeText(JSON.stringify(getFullConfig(),null,2));
+    showToast('📋 已複製到剪貼簿！');
+  }catch{showToast('❌ 複製失敗，請手動儲存');}
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ═══════════════════════ 繪圖 ═══════════════════════
+const IMG_CACHE={};
+function getEmojiUrl(emoji){
+  try{
+    let url=null;
+    twemoji.parse(emoji,{callback(icon){url=`https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/svg/${icon}.svg`;return url;},attributes:()=>({})});
+    return url;
+  }catch(e){return null;}
+}
+function loadEmojiImg(emoji){
+  if(IMG_CACHE[emoji])return Promise.resolve(IMG_CACHE[emoji]);
+  const url=getEmojiUrl(emoji);
+  if(!url)return Promise.resolve(null);
+  return new Promise(res=>{
+    const img=new Image();
+    img.crossOrigin='anonymous';
+    img.onload=()=>{IMG_CACHE[emoji]=img;res(img);};
+    img.onerror=()=>res(null);
+    img.src=url;
+  });
+}
+
+function hexToRgba(hex,alpha){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function hexToRgb(hex){
+  return{r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)};
+}
+
+async function drawMenu(canvasId,page,cells){
+  const canvas=document.getElementById(canvasId);
+  const ctx=canvas.getContext('2d');
+  const W=2500,H=1686;
+  canvas.width=W; canvas.height=H;
+
+  const accentHex=document.getElementById({A:'colorA',B:'colorB',C:'colorC'}[page]).value;
+  const font=STATE.font;
+  const gridOp=parseFloat(document.getElementById('gridOpacity').value);
+  const emojiSz=parseInt(document.getElementById('emojiSize').value);
+  const textScale=parseFloat(document.getElementById('textSize').value);
+  const isLight=document.getElementById('lightMode').checked;
+  const {bgStyle,cellStyle,textEffect}=STATE;
+
+  const bgColor=isLight?'#f0f4f8':'#070b12';
+  const textColor=isLight?'#0f172a':'#ffffff';
+  const COLS=3,cellW=W/COLS,cellH=H/2;
+
+  const emojiImgs=await Promise.all(cells.map(c=>loadEmojiImg(c.emoji)));
+
+  // ── 背景 ──
+  if(bgStyle==='solid'){
+    ctx.fillStyle=bgColor; ctx.fillRect(0,0,W,H);
+  } else if(bgStyle==='sink'){
+    // 極深底色
+    ctx.fillStyle=isLight?'#dde6f0':'#02040a';
+    ctx.fillRect(0,0,W,H);
+    // 主色從頂部逐漸消散（漸沉效果）
+    const rgb=hexToRgb(accentHex);
+    const gSink=ctx.createLinearGradient(0,0,0,H);
+    if(isLight){
+      gSink.addColorStop(0,`rgba(${rgb.r},${rgb.g},${rgb.b},0.60)`);
+      gSink.addColorStop(0.45,`rgba(${rgb.r},${rgb.g},${rgb.b},0.18)`);
+      gSink.addColorStop(1,'rgba(0,0,0,0)');
+    }else{
+      gSink.addColorStop(0,`rgba(${rgb.r},${rgb.g},${rgb.b},0.70)`);
+      gSink.addColorStop(0.38,`rgba(${rgb.r},${rgb.g},${rgb.b},0.22)`);
+      gSink.addColorStop(0.70,`rgba(${rgb.r},${rgb.g},${rgb.b},0.05)`);
+      gSink.addColorStop(1,'rgba(0,0,0,0)');
+    }
+    ctx.fillStyle=gSink; ctx.fillRect(0,0,W,H);
+    // 頂部放射光暈
+    const gGlow=ctx.createRadialGradient(W/2,-H*0.05,0,W/2,-H*0.05,W*0.75);
+    gGlow.addColorStop(0,hexToRgba(accentHex,isLight?0.28:0.38));
+    gGlow.addColorStop(1,'transparent');
+    ctx.fillStyle=gGlow; ctx.fillRect(0,0,W,H);
+  } else if(bgStyle==='gradient-v'){
+    const g=ctx.createLinearGradient(0,0,0,H);
+    const rgb=hexToRgb(accentHex);
+    if(isLight){
+      g.addColorStop(0,`rgba(${rgb.r},${rgb.g},${rgb.b},0.25)`);
+      g.addColorStop(1,'#f0f4f8');
+    }else{
+      g.addColorStop(0,`rgba(${rgb.r},${rgb.g},${rgb.b},0.22)`);
+      g.addColorStop(1,'#070b12');
+    }
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  } else if(bgStyle==='gradient-r'){
+    ctx.fillStyle=bgColor; ctx.fillRect(0,0,W,H);
+    const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*0.65);
+    g.addColorStop(0,hexToRgba(accentHex,isLight?0.20:0.28));
+    g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  } else if(bgStyle==='mesh'){
+    ctx.fillStyle=bgColor; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=hexToRgba(accentHex,isLight?0.08:0.12);
+    const dot=18,gap=80;
+    for(let x=gap;x<W;x+=gap)for(let y=gap;y<H;y+=gap){
+      ctx.beginPath();ctx.arc(x,y,dot/2,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  // ── 格子 ──
+  cells.forEach((cell,i)=>{
+    const col=i%COLS,row=Math.floor(i/COLS);
+    const x=col*cellW,y=row*cellH;
+
+    if(cellStyle==='flat'){
+      ctx.fillStyle=hexToRgba(accentHex,(col+row)%2===0?(isLight?.08:.12):(isLight?.18:.22));
+      ctx.fillRect(x,y,cellW,cellH);
+    } else if(cellStyle==='glass'){
+      ctx.fillStyle=hexToRgba(accentHex,isLight?.14:.18);
+      ctx.fillRect(x,y,cellW,cellH);
+      ctx.fillStyle=isLight?'rgba(255,255,255,0.45)':'rgba(255,255,255,0.06)';
+      ctx.fillRect(x,y,cellW,cellH);
+      // glass border
+      ctx.strokeStyle=hexToRgba(accentHex,isLight?.35:.45);
+      ctx.lineWidth=4; ctx.setLineDash([]);
+      ctx.strokeRect(x+2,y+2,cellW-4,cellH-4);
+    } else if(cellStyle==='gradient'){
+      const g=ctx.createLinearGradient(x,y,x+cellW,y+cellH);
+      g.addColorStop(0,hexToRgba(accentHex,isLight?.22:.28));
+      g.addColorStop(1,hexToRgba(accentHex,isLight?.05:.06));
+      ctx.fillStyle=g; ctx.fillRect(x,y,cellW,cellH);
+    } else if(cellStyle==='outline'){
+      ctx.fillStyle=hexToRgba(accentHex,isLight?.05:.07);
+      ctx.fillRect(x,y,cellW,cellH);
+      ctx.strokeStyle=hexToRgba(accentHex,isLight?.55:.70);
+      ctx.lineWidth=6; ctx.setLineDash([]);
+      ctx.strokeRect(x+6,y+6,cellW-12,cellH-12);
+    }
+
+    // top bar
+    ctx.fillStyle=hexToRgba(accentHex,cell.isNav?.80:.50);
+    ctx.fillRect(x,y,cellW,20);
+
+    // nav dashed border
+    if(cell.isNav&&cellStyle!=='outline'){
+      ctx.save();
+      ctx.strokeStyle=hexToRgba(accentHex,.65);ctx.lineWidth=10;ctx.setLineDash([30,16]);
+      ctx.strokeRect(x+40,y+40,cellW-80,cellH-80);
+      ctx.restore();
+    }
+
+    // ── emoji ──
+    const img=emojiImgs[i];
+    const ey=cell.label.length>4?cellH*0.3:cellH*0.32;
+    if(img){
+      const sz=emojiSz,ex=x+cellW/2-sz/2,yy=y+ey-sz/2;
+      ctx.save();
+      ctx.shadowColor=hexToRgba(accentHex,.55);ctx.shadowBlur=60;ctx.shadowOffsetY=14;
+      ctx.drawImage(img,ex,yy,sz,sz);
+      ctx.restore();
+    }else{
+      ctx.save();
+      ctx.shadowColor=hexToRgba(accentHex,.55);ctx.shadowBlur=60;
+      ctx.font=`${emojiSz}px system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(cell.emoji,x+cellW/2,y+ey);
+      ctx.restore();
+    }
+
+    // ── 文字 ──
+    const baseFontSize=(cell.label.length>5?72:92)*textScale;
+    const ty=y+cellH*0.80;
+    ctx.save();
+    ctx.font=`900 ${baseFontSize}px ${font}`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+
+    if(textEffect==='default'){
+      ctx.strokeStyle=hexToRgba(accentHex,.55);ctx.lineWidth=12;ctx.lineJoin='round';
+      ctx.strokeText(cell.label,x+cellW/2,ty);
+      ctx.fillStyle=textColor;ctx.fillText(cell.label,x+cellW/2,ty);
+    }else if(textEffect==='neon'){
+      [50,30,15].forEach(blur=>{
+        ctx.shadowColor=hexToRgba(accentHex,1);ctx.shadowBlur=blur;
+        ctx.fillStyle=hexToRgba(accentHex,blur===50?.6:.9);
+        ctx.fillText(cell.label,x+cellW/2,ty);
+      });
+      ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.fillText(cell.label,x+cellW/2,ty);
+    }else if(textEffect==='emboss'){
+      ctx.fillStyle=hexToRgba(accentHex,.5);
+      ctx.fillText(cell.label,x+cellW/2+6,ty+6);
+      ctx.fillStyle=isLight?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.5)';
+      ctx.fillText(cell.label,x+cellW/2-3,ty-3);
+      ctx.fillStyle=textColor;ctx.fillText(cell.label,x+cellW/2,ty);
+    }else if(textEffect==='plain'){
+      ctx.fillStyle=textColor;ctx.fillText(cell.label,x+cellW/2,ty);
+    }
+    ctx.restore();
+
+    // bottom line
+    const lw=cell.isNav?350:220;
+    const lcx=x+cellW/2;
+    ctx.beginPath();
+    ctx.moveTo(lcx-lw/2,y+cellH-24);ctx.lineTo(lcx+lw/2,y+cellH-24);
+    ctx.strokeStyle=hexToRgba(accentHex,cell.isNav?1:.75);
+    ctx.lineWidth=cell.isNav?18:10;ctx.lineCap='round';ctx.setLineDash([]);
+    ctx.stroke();
+  });
+
+  // ── 格線 ──
+  if(gridOp>0){
+    ctx.strokeStyle=hexToRgba(accentHex,gridOp);ctx.lineWidth=3;ctx.setLineDash([]);
+    for(let c=1;c<COLS;c++){ctx.beginPath();ctx.moveTo(c*cellW,0);ctx.lineTo(c*cellW,H);ctx.stroke();}
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+  }
+
+  // ── 圓角 ──
+  const R=24;ctx.save();ctx.globalCompositeOperation='destination-in';
+  ctx.beginPath();
+  ctx.moveTo(R,0);ctx.lineTo(W-R,0);ctx.quadraticCurveTo(W,0,W,R);
+  ctx.lineTo(W,H-R);ctx.quadraticCurveTo(W,H,W-R,H);
+  ctx.lineTo(R,H);ctx.quadraticCurveTo(0,H,0,H-R);
+  ctx.lineTo(0,R);ctx.quadraticCurveTo(0,0,R,0);
+  ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.restore();
+}
+
+async function redrawAll(){
+  const badge=document.getElementById('loadingBadge');
+  badge.style.display='inline';
+  const cells=getCells();
+  await Promise.all([
+    drawMenu('canvasA','A',cells.A),
+    drawMenu('canvasB','B',cells.B),
+    drawMenu('canvasC','C',cells.C),
+  ]);
+  badge.style.display='none';
+}
+
+function dl(page){
+  const quality=parseFloat(document.getElementById('jpegQuality').value);
+  const a=document.createElement('a');
+  a.href=document.getElementById(`canvas${page}`).toDataURL('image/jpeg',quality);
+  a.download=`richmenu_page${page}.jpg`;
+  a.click();
+}
+async function dlAll(){
+  dl('A');await new Promise(r=>setTimeout(r,450));
+  dl('B');await new Promise(r=>setTimeout(r,450));
+  dl('C');
+}
+
+// ═══════════════════════ 初始化 ═══════════════════════
+window.addEventListener('load',()=>{
+  buildEditors();
+  document.fonts.ready.then(redrawAll).catch(redrawAll);
+});
+</script>
+</body>
+</html>
